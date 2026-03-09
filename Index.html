@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITALIA CREMOLATTE | Professional Ordering</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #22d3ee;
+            --primary-dark: #0891b2;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: var(--bg-dark); 
+            color: var(--text-main);
+            margin: 0;
+            padding-bottom: 180px;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+        .modal-overlay { 
+            position: fixed; inset: 0; 
+            background: rgba(2, 6, 23, 0.95); 
+            backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center; 
+            z-index: 9999; padding: 20px; 
+        }
+        .popup-img { 
+            max-width: 100%; max-height: 75vh; 
+            border-radius: 20px; 
+            box-shadow: 0 20px 50px rgba(34, 211, 238, 0.2);
+        }
+
+        .sticky-tabs { 
+            position: sticky; top: 0; 
+            background: rgba(15, 23, 42, 0.9); 
+            backdrop-filter: blur(10px);
+            z-index: 1000; 
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .tab-bar { display: flex; justify-content: space-around; padding: 0 10px; }
+        .tab-btn { 
+            padding: 18px 10px; font-size: 0.75rem; font-weight: 700; 
+            letter-spacing: 0.05em; color: var(--text-muted); 
+            transition: 0.3s; position: relative; cursor: pointer;
+        }
+        .tab-btn.active { color: var(--primary); }
+        .tab-btn.active::after {
+            content: ''; position: absolute; bottom: 0; left: 20%; right: 20%;
+            height: 3px; background: var(--primary); border-radius: 10px 10px 0 0;
+            box-shadow: 0 -2px 10px var(--primary);
+        }
+
+        .product-card { 
+            background: var(--bg-card); 
+            border-radius: 16px; padding: 16px; margin-bottom: 12px; 
+            display: flex; justify-content: space-between; align-items: center; 
+            border: 1px solid rgba(255,255,255,0.03);
+            transition: transform 0.2s;
+        }
+        .product-card:active { transform: scale(0.98); }
+
+        .qty-control {
+            background: #0f172a; border-radius: 12px; padding: 4px;
+            display: flex; align-items: center; gap: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .banner-container {
+            height: 150px;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        .banner-img { 
+            opacity: 0; 
+            transition: opacity 1s ease-in-out;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .banner-img.active { opacity: 1; }
+
+        .footer-fixed { 
+            position: fixed; bottom: 0; width: 100%; max-width: 500px; 
+            left: 50%; transform: translateX(-50%); 
+            background: rgba(30, 41, 59, 0.95); 
+            backdrop-filter: blur(15px);
+            padding: 24px; border-radius: 30px 30px 0 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.5); 
+            z-index: 1001; 
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, #22d3ee 0%, #0891b2 100%);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(34, 211, 238, 0.3);
+        }
+
+        .hidden { display: none !important; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="promo-popup" class="modal-overlay">
+        <div class="relative">
+            <button onclick="document.getElementById('promo-popup').classList.add('hidden')" class="absolute -top-4 -right-4 bg-white text-black w-8 h-8 rounded-full font-bold shadow-lg z-50">✕</button>
+            <img src="https://fv5-5.files.fm/thumb_show.php?i=jmegwwfjvq&view&v=1" class="popup-img">
+        </div>
+    </div>
+
+    <div id="history-modal" class="modal-overlay hidden">
+        <div class="bg-slate-800 w-full max-w-sm p-6 rounded-3xl border border-slate-700 shadow-2xl max-h-[85vh] flex flex-col">
+            <h2 class="text-xl font-extrabold text-white mb-6 flex items-center gap-2">
+                <span class="w-2 h-6 bg-cyan-400 rounded-full"></span> Histórico
+            </h2>
+            <div id="history-list" class="flex-1 overflow-y-auto space-y-4 mb-6 pr-2 no-scrollbar"></div>
+            <div class="flex gap-3">
+                <button onclick="closeHistory()" class="flex-1 py-4 bg-slate-700 rounded-2xl text-xs font-bold uppercase tracking-wider text-white">Voltar</button>
+                <button onclick="clearHistory()" class="px-4 py-4 bg-red-500/10 text-red-500 rounded-2xl text-xs font-bold uppercase tracking-wider border border-red-500/20">Limpar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="review-modal" class="modal-overlay hidden">
+        <div class="bg-slate-800 w-full max-w-sm p-6 rounded-3xl border border-slate-700 shadow-2xl max-h-[90vh] flex flex-col">
+            <h2 class="text-xl font-extrabold text-white mb-2 text-center">Confirmar Pedido</h2>
+            <p class="text-slate-400 text-xs text-center mb-6">Revise os itens antes de enviar</p>
+            <div id="review-list" class="space-y-3 mb-6 max-h-48 overflow-y-auto bg-slate-900/50 p-4 rounded-2xl border border-white/5"></div>
+            <div class="flex justify-between items-center px-2 mb-8">
+                <span class="text-slate-400 font-medium">Total Geral</span>
+                <span id="review-total" class="text-cyan-400 text-2xl font-black">R$ 0,00</span>
+            </div>
+            <div class="space-y-3">
+                <p class="text-[10px] uppercase tracking-widest text-slate-500 font-bold ml-1">Selecione o Consultor:</p>
+                <div id="seller-btns" class="space-y-2"></div>
+            </div>
+            <button onclick="closeReview()" class="w-full mt-6 text-slate-500 text-sm font-semibold hover:text-white transition-colors">Cancelar e voltar</button>
+        </div>
+    </div>
+
+    <div class="max-w-[500px] mx-auto min-h-screen bg-slate-900 shadow-2xl">
+        <div class="p-4">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h1 class="text-xl font-black tracking-tighter text-white">ITALIA <span class="text-cyan-400">CREMOLATTE</span></h1>
+                    <p class="text-slate-500 text-[9px] font-bold uppercase tracking-widest">Painel de Pedidos v2.0</p>
+                </div>
+                <button class="bg-white/10 backdrop-blur-md p-2 rounded-xl border border-white/10" onclick="openHistory()">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="banner-container border border-white/5">
+                <img src="https://fv5-7.files.fm/thumb_show.php?i=r7pprd2ebq&view&v=1" class="banner-img active absolute">
+                <img src="https://fv5-7.files.fm/thumb_show.php?i=r7pprd2ebq&view&v=1" class="banner-img absolute">
+            </div>
+        </div>
+
+        <div class="sticky-tabs">
+            <div class="tab-bar">
+                <div class="tab-btn active" onclick="switchTab('picole')">PICOLÉ</div>
+                <div class="tab-btn" onclick="switchTab('potes')">POTES</div>
+                <div class="tab-btn" onclick="switchTab('caixas')">CAIXAS</div>
+                <div class="tab-btn" onclick="switchTab('diversos')">DIVERSOS</div>
+            </div>
+        </div>
+
+        <div id="content" class="p-5"></div>
+    </div>
+
+    <div class="footer-fixed">
+        <div class="flex justify-between items-end mb-6 px-1">
+            <div>
+                <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-1">Valor do Pedido</p>
+                <span id="display-total" class="text-3xl font-black text-white">R$ 0,00</span>
+            </div>
+            <button id="btn-limpar" onclick="clearCurrentCart()" class="text-red-400 text-xs font-bold uppercase p-2 opacity-50 transition-all" disabled>Limpar</button>
+        </div>
+        <button id="btn-enviar" onclick="openReview()" class="w-full py-5 btn-gradient rounded-2xl font-extrabold text-sm uppercase tracking-widest transition-all opacity-50 cursor-not-allowed" disabled>
+            Finalizar Pedido
+        </button>
+    </div>
+
+    <script>
+        const saboresCaixasComum = ["Abacaxi-Leite Cond.", "Abacaxi-Leite Ninho", "Abacaxi-Tentação", "Creme Avelã-Leite Ninho", "Diamante-Rafaello", "Doce Leite-Morango Amor", "Flocos-Amendoim", "Flocos-Brigadeiro", "Flocos-Lacta", "Flocos-Torta Alemã", "Lacta-Abacaxi", "Lacta-Brigadeiro", "Lacta-Leite Ninho", "Tentação-Brigadeiro", "Tentação-Ninho", "Torta Alemã-Tentação"];
+        
+        const data = {
+            picole: {
+                "AO LEITE": { 
+                    price: 1.50, 
+                    promos: [{name: "PACOTE PICOLÉ (Mix)", price: 10.00}, {name: "PACOTE ITAGURT", price: 12.00}], 
+                    items: [
+                        "Abacate", "Abacaxi ao leite", "Abacaxi ao vinho", "Amendoim", 
+                        "Baba de bruxa", "Banana", "Blue Ice", "Café", "Chiclete", 
+                        "Chocolate", "Chocolate branco", "Coco queimado", "Cupuaçu", 
+                        "Doce de leite", "Flocos", "Leite condensado", "Leite ninho", 
+                        "Limão ao leite", "Mamão", "Maracujá ao leite", "Melão", "Menta", 
+                        "Milho", "Morango", "Napoliano", "Nata com groselha", 
+                        "Pistache", "Uva ao leite"
+                    ] 
+                },
+                "DE FRUTA": { 
+                    price: 1.50, 
+                    items: [
+                        "Abacaxi fruta", "Açaí", "Acerola", "Groselha", 
+                        "Laranja", "Limão fruta", "Maracujá fruta", 
+                        "Mini-saia", "Morango fruta", "Uva fruta"
+                    ] 
+                }
+            },
+            potes: {
+                "2 LITROS": { 
+                    price: 27.00, 
+                    items: [
+                        "Abacaxi", "Abacaxi ao vinho", "Amendoim", "Brigadeiro", 
+                        "Chocolate branco", "Doce de leite", "Flocos", "Kinder", 
+                        "Leite ninho Trufado", "Morango do amor", "Napolitano", 
+                        "Passas ao rum", "Tentação", "Torta alemã"
+                    ] 
+                },
+                "AÇAÍ 1L": { price: 32.00, items: ["Tradicional", "Leite Ninho", "Creme de Avelã"] }
+            },
+            caixas: {
+                "5 LITROS": { price: 55.00, items: [...saboresCaixasComum], specials: [{name: "AÇAÍ TRADICIONAL 5L", price: 95.00}, {name: "AÇAÍ NINHO 5L", price: 100.00}] },
+                "10 LITROS": { price: 95.00, items: [...saboresCaixasComum] }
+            },
+            diversos: { "GERAL": { items: [{name: "Copo Açaí 300ml", price: 12.90}, {name: "Moreninha", price: 4.00}, {name: "Skimo", price: 4.00}] } }
+        };
+
+        const sellers = [
+            { name: "Guilherme", phone: "5544999760973" },
+            { name: "Junior", phone: "5544999074669" },
+            { name: "Wesley", phone: "5544984546067" }
+        ];
+
+        let cart = JSON.parse(localStorage.getItem('current_cart')) || {};
+        let currentTab = 'picole';
+        const allProductsMap = {};
+
+        Object.values(data).forEach(tab => Object.values(tab).forEach(sub => {
+            if(sub.promos) sub.promos.forEach(p => allProductsMap[p.name] = p.price);
+            if(sub.specials) sub.specials.forEach(p => allProductsMap[p.name] = p.price);
+            sub.items.forEach(i => {
+                const name = typeof i === 'string' ? i : i.name;
+                const price = typeof i === 'string' ? sub.price : i.price;
+                allProductsMap[name] = price;
+            });
+        }));
+
+        function render() {
+            const container = document.getElementById('content');
+            container.innerHTML = '';
+            const section = data[currentTab];
+            const subBar = document.createElement('div');
+            subBar.className = 'flex gap-2 overflow-x-auto pb-4 mb-4 no-scrollbar';
+            Object.keys(section).forEach((sub, idx) => {
+                const btn = document.createElement('div');
+                btn.className = `sub-btn whitespace-nowrap px-6 py-2 rounded-full text-[10px] font-bold border transition-all cursor-pointer ${idx === 0 ? 'bg-cyan-400 border-cyan-400 text-black' : 'border-slate-700 text-slate-400'}`;
+                btn.innerText = sub;
+                btn.onclick = () => {
+                    document.querySelectorAll('.sub-btn').forEach(b => {
+                        b.classList.remove('bg-cyan-400', 'border-cyan-400', 'text-black');
+                        b.classList.add('border-slate-700', 'text-slate-400');
+                    });
+                    btn.classList.add('bg-cyan-400', 'border-cyan-400', 'text-black');
+                    renderItems(currentTab, sub);
+                };
+                subBar.appendChild(btn);
+            });
+            container.appendChild(subBar);
+            const itemBox = document.createElement('div');
+            itemBox.id = 'item-box';
+            container.appendChild(itemBox);
+            renderItems(currentTab, Object.keys(section)[0]);
+        }
+
+        function renderItems(tab, sub) {
+            const box = document.getElementById('item-box');
+            box.innerHTML = '';
+            const subData = data[tab][sub];
+            if(subData.promos) subData.promos.forEach(p => box.appendChild(createCard(p.name, p.price)));
+            subData.items.forEach(i => {
+                const name = typeof i === 'string' ? i : i.name;
+                const price = typeof i === 'string' ? subData.price : i.price;
+                box.appendChild(createCard(name, price));
+            });
+            if(subData.specials) subData.specials.forEach(p => box.appendChild(createCard(p.name, p.price)));
+        }
+
+        function createCard(name, price) {
+            const div = document.createElement('div');
+            div.className = 'product-card';
+            const qty = cart[name] ? cart[name].qty : 0;
+            div.innerHTML = `
+                <div>
+                    <div class="font-bold text-sm text-white mb-1">${name}</div>
+                    <div class="text-cyan-400 text-xs font-bold">R$ ${price.toFixed(2)}</div>
+                </div>
+                <div class="qty-control">
+                    <button onclick="updateQty('${name}', ${price}, -1)" class="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-white transition-colors">-</button>
+                    <span id="qty-${name}" class="w-4 text-center text-xs font-bold text-white">${qty}</span>
+                    <button onclick="updateQty('${name}', ${price}, 1)" class="w-8 h-8 flex items-center justify-center text-cyan-400 font-bold">+</button>
+                </div>`;
+            return div;
+        }
+
+        function updateQty(name, price, delta) {
+            if(!cart[name]) cart[name] = { qty: 0, price: price };
+            cart[name].qty = Math.max(0, cart[name].qty + delta);
+            const el = document.getElementById(`qty-${name}`);
+            if(el) el.innerText = cart[name].qty;
+            if(cart[name].qty === 0) delete cart[name];
+            localStorage.setItem('current_cart', JSON.stringify(cart));
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            Object.keys(cart).forEach(k => total += cart[k].qty * cart[k].price);
+            document.getElementById('display-total').innerText = `R$ ${total.toFixed(2)}`;
+            const active = total > 0;
+            const btnE = document.getElementById('btn-enviar');
+            const btnL = document.getElementById('btn-limpar');
+            btnE.disabled = !active;
+            btnE.style.opacity = active ? '1' : '0.4';
+            btnE.style.cursor = active ? 'pointer' : 'not-allowed';
+            btnL.disabled = !active;
+            btnL.style.opacity = active ? '1' : '0.4';
+            return total;
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            const tabsArr = ['picole', 'potes', 'caixas', 'diversos'];
+            document.querySelectorAll('.tab-btn')[tabsArr.indexOf(tab)].classList.add('active');
+            render();
+        }
+
+        function openReview() {
+            const list = document.getElementById('review-list');
+            list.innerHTML = '';
+            Object.keys(cart).forEach(k => {
+                if(cart[k].qty > 0) {
+                    list.innerHTML += `<div class="flex justify-between items-center text-xs"><span class="text-slate-300"><b class="text-cyan-400">${cart[k].qty}x</b> ${k}</span><span class="text-white font-bold">R$ ${(cart[k].qty * cart[k].price).toFixed(2)}</span></div>`;
+                }
+            });
+            document.getElementById('review-total').innerText = document.getElementById('display-total').innerText;
+            const sellerBox = document.getElementById('seller-btns');
+            sellerBox.innerHTML = '';
+            sellers.forEach(s => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full py-4 bg-slate-700 hover:bg-cyan-400 hover:text-black rounded-2xl font-bold text-white transition-all text-xs flex justify-between px-6 items-center group mb-2';
+                btn.innerHTML = `<span>${s.name}</span> <span class="opacity-0 group-hover:opacity-100 transition-opacity">ENVIAR ➔</span>`;
+                btn.onclick = () => saveAndSend(s.phone, s.name);
+                sellerBox.appendChild(btn);
+            });
+            document.getElementById('review-modal').classList.remove('hidden');
+        }
+
+        function closeReview() { document.getElementById('review-modal').classList.add('hidden'); }
+
+        function saveAndSend(phone, seller) {
+            const pedido = {
+                data: new Date().toLocaleString('pt-BR'),
+                vendedor: seller,
+                total: document.getElementById('display-total').innerText,
+                itens: Object.keys(cart).filter(k => cart[k].qty > 0).map(k => ({name: k, qty: cart[k].qty}))
+            };
+            let history = JSON.parse(localStorage.getItem('pedido_history') || '[]');
+            history.unshift(pedido);
+            localStorage.setItem('pedido_history', JSON.stringify(history.slice(0, 50)));
+            let text = `*NOVO PEDIDO - ITALIA CREMOLATTE*\n*Vendedor:* ${seller}\n----------------------------\n` + pedido.itens.map(i => `• ${i.qty}x ${i.name}`).join('\n') + `\n----------------------------\n*TOTAL: ${pedido.total}*`;
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`);
+            cart = {};
+            localStorage.removeItem('current_cart');
+            render();
+            calculateTotal();
+            closeReview();
+        }
+
+        function openHistory() {
+            const list = document.getElementById('history-list');
+            const history = JSON.parse(localStorage.getItem('pedido_history') || '[]');
+            list.innerHTML = history.length ? '' : '<div class="py-10 text-center text-slate-500 text-sm">Sem pedidos anteriores</div>';
+            history.forEach((p) => {
+                list.innerHTML += `<div class="bg-slate-900/50 p-4 rounded-2xl border border-white/5"><div class="flex justify-between text-[9px] text-slate-500 font-bold mb-2"><span>${p.data}</span><span class="text-cyan-400/50">Via ${p.vendedor}</span></div><div class="text-xs text-slate-300 mb-3">${p.itens.map(i => `${i.qty}x ${i.name}`).join(', ')}</div><div class="flex justify-between items-center"><span class="font-black text-white">${p.total}</span><button onclick='repeatOrder(${JSON.stringify(p.itens)})' class="bg-white text-black px-4 py-2 rounded-xl text-[10px] font-extrabold uppercase tracking-tighter">Repetir</button></div></div>`;
+            });
+            document.getElementById('history-modal').classList.remove('hidden');
+        }
+
+        function repeatOrder(itens) {
+            cart = {};
+            itens.forEach(item => {
+                const price = allProductsMap[item.name];
+                if(price) cart[item.name] = { qty: item.qty, price: price };
+            });
+            localStorage.setItem('current_cart', JSON.stringify(cart));
+            document.getElementById('history-modal').classList.add('hidden');
+            render();
+            calculateTotal();
+            openReview();
+        }
+
+        function closeHistory() { document.getElementById('history-modal').classList.add('hidden'); }
+        function clearHistory() { if(confirm('Apagar histórico?')) { localStorage.removeItem('pedido_history'); openHistory(); } }
+        function clearCurrentCart() { if(confirm('Limpar sacola?')) { cart = {}; localStorage.removeItem('current_cart'); render(); calculateTotal(); } }
+
+        window.onload = () => {
+            render();
+            calculateTotal();
+            setTimeout(() => document.getElementById('promo-popup').classList.add('hidden'), 5000);
+            let cur = 0; const imgs = document.querySelectorAll('.banner-img');
+            setInterval(() => { imgs[cur].classList.remove('active'); cur = (cur + 1) % imgs.length; imgs[cur].classList.add('active'); }, 4000);
+        };
+    </script>
+</body>
+</html>
